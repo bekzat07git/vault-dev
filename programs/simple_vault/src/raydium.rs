@@ -172,6 +172,13 @@ pub fn swap<'a, 'b, 'c: 'info, 'info>(
         amount_in
     };
     require!(amount_in > 0, VaultError::ZeroAmount);
+    // 12-апта: A → B кезінде бір рет айырбастау TOKEN_A-ның 50%-нан аспауы керек
+        if a_to_b {
+            require!(
+                (amount_in as u128) * 2 <= ctx.accounts.vault_token_account.amount as u128,
+                VaultError::SwapTooLarge
+            );
+        }
 
     let vault = &ctx.accounts.vault_state;
     let (input_mint, output_mint) = if a_to_b {

@@ -589,4 +589,6 @@ pub enum VaultError {
     CardHasShares,
     #[msg("Fee account must belong to admin")]
     InvalidFeeAccount,
+    #[msg(«Swap exceeds 50% of vault TOKEN_A balance»)]
+    SwapTooLarge,
 }

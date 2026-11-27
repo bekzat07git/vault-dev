@@ -10,3 +10,6 @@
 Флаг paused и инструкция set_paused (только админ)
 Инструкция withdraw_all
 Инструкция close_user_card (возврат ренты)
+
+неделя 12
+Ограничение swap: не более 50% TOKEN_A vault за один обмен (SwapTooLarge)

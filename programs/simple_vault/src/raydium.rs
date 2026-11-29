@@ -7,7 +7,7 @@
 //!   close_position  — неделя 13: вывести всё из позиции и закрыть её
 //!   sync_vault      — вернуть vault в обычный режим, когда всё снова в TOKEN_A
 //!
-//! Пока деньги «в рынке» (есть TOKEN_B или открытая позиция), deposit и withdraw
+//! Пока деньги "в рынке" (есть TOKEN_B или открытая позиция), deposit и withdraw
 //! заблокированы: `total_tokens` в это время не отражает реальную стоимость vault.
 
 use anchor_lang::prelude::*;
@@ -160,7 +160,7 @@ pub fn swap<'a, 'b, 'c: 'info, 'info>(
     min_amount_out: u64,
     a_to_b: bool,
 ) -> Result<()> {
-    // «Весь баланс» считаем на цепочке, а не на клиенте: если кто-то докинет TOKEN_B
+    // "Весь баланс" считаем на цепочке, а не на клиенте: если кто-то докинет TOKEN_B
     // перед нашей транзакцией, swap(B→A, MAX) + sync_vault всё равно обнулит B
     let amount_in = if amount_in == u64::MAX {
         if a_to_b {
@@ -548,8 +548,20 @@ fn decrease_liquidity<'info>(
 pub fn collect_fees<'a, 'b, 'c: 'info, 'info>(
     ctx: Context<'a, 'b, 'c, 'info, VaultPosition<'info>>,
 ) -> Result<()> {
+    let a_before = ctx.accounts.vault_token_account.amount;
+    let b_before = ctx.accounts.vault_token_account_b.amount;
+
     decrease_liquidity(&ctx.accounts, ctx.remaining_accounts, 0, 0, 0)?;
-    msg!("Fees collected");
+
+    ctx.accounts.vault_token_account.reload()?;
+    ctx.accounts.vault_token_account_b.reload()?;
+    let fee_a = ctx.accounts.vault_token_account.amount.saturating_sub(a_before);
+    let fee_b = ctx.accounts.vault_token_account_b.amount.saturating_sub(b_before);
+
+    let vault = &mut ctx.accounts.vault_state;
+    vault.total_fees_a = vault.total_fees_a.saturating_add(fee_a);
+    vault.total_fees_b = vault.total_fees_b.saturating_add(fee_b);
+    msg!("Fees collected: A={}, B={}", fee_a, fee_b);
     Ok(())
 }
 

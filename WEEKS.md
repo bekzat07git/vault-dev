@@ -13,3 +13,6 @@
 
 неделя 12
 Ограничение swap: не более 50% TOKEN_A vault за один обмен (SwapTooLarge)
+
+неделя 13
+Подсчёт собранных комиссий в VaultState (total_fees_a, total_fees_b), обновляется в collect_fees

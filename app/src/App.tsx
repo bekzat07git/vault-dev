@@ -6,6 +6,8 @@ import { describeError } from "./lib/errors";
 import { previewShares, previewWithdraw } from "./lib/math";
 import {
   createCard,
+  cardPda,
+  connection,
   deposit,
   loadUser,
   loadVault,
@@ -69,6 +71,19 @@ export default function App() {
     refresh();
     const timer = setInterval(refresh, 20_000);
     return () => clearInterval(timer);
+  }, [wallet, refresh]);
+  // 14-апта: vault немесе карточка өзгерсе, деректі бірден жаңарту
+  // 20 секундтық таймер резерв ретінде қалады
+  useEffect(() => {
+    const ids = [connection.onAccountChange(vaultPda, () => refresh())];
+    if (wallet) {
+      ids.push(connection.onAccountChange(cardPda(wallet.publicKey), () => refresh()));
+    }
+    return () => {
+      ids.forEach((id) => {
+        connection.removeAccountChangeListener(id).catch(() => {});
+      });
+    };
   }, [wallet, refresh]);
 
   // Phantom: тихое подключение, если сайт уже разрешён; смена аккаунта; отключение из кошелька.

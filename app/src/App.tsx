@@ -16,6 +16,7 @@ import {
   type UserView,
   type VaultView,
   loadHistory,
+  syncVault,
   type HistoryItem,
 } from "./lib/vault";
 import {
@@ -361,6 +362,20 @@ export default function App() {
                 ))}
             </ul>
           )}
+        </section>
+      )}
+      {wallet && vault && wallet.publicKey.equals(vault.admin) && (
+        <section className="card">
+          <h2>Панель админа</h2>
+          <p className="hint">
+            Возвращает vault в обычный режим, когда позиции нет и весь TOKEN_B обменян обратно в TOKEN_A.
+          </p>
+          <button
+            disabled={busy || !vault.inMarket}
+            onClick={() => run("sync_vault выполнен.", () => syncVault(wallet))}
+          >
+            {busy ? "Ждём подтверждения..." : "sync_vault"}
+          </button>
         </section>
       )}
       <footer className="muted small">

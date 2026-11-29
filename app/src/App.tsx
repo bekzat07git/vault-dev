@@ -15,6 +15,8 @@ import {
   withdraw,
   type UserView,
   type VaultView,
+  loadHistory,
+  type HistoryItem,
 } from "./lib/vault";
 import {
   connectInjected,
@@ -38,12 +40,13 @@ export default function App() {
   const [loadError, setLoadError] = useState("");
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<Status>(null);
+  const [history, setHistory] = useState<HistoryItem[]>([]);
 
   // Текущий кошелёк для асинхронного кода: замыкание могло запомнить уже старый
   const walletRef = useRef<BrowserWallet | null>(null);
   walletRef.current = wallet;
   const requestId = useRef(0);
-  // Пользователь сам нажал «Подключить» или «Отключить» — тихое автоподключение больше не вмешивается
+  // Пользователь сам нажал "Подключить" или "Отключить" — тихое автоподключение больше не вмешивается
   const userChoseWallet = useRef(false);
 
   const refresh = useCallback(async () => {
@@ -53,10 +56,15 @@ export default function App() {
     // иначе медленный ответ для кошелька A перезапишет данные кошелька B
     const stale = () => id !== requestId.current || walletRef.current !== w;
     try {
-      const [v, u] = await Promise.all([loadVault(), w ? loadUser(w.publicKey) : null]);
+      const [v, u, h] = await Promise.all([
+        loadVault(),
+        w ? loadUser(w.publicKey) : null,
+        w ? loadHistory(w.publicKey).catch(() => []) : [],
+      ]);
       if (stale()) return;
       setVault(v);
       setUser(u);
+      setHistory(h);
       setLoadError("");
     } catch (e) {
       if (stale()) return;
@@ -331,7 +339,30 @@ export default function App() {
           )}
         </section>
       )}
-
+      {wallet && user?.card && (
+        <section className="card">
+          <h2>История</h2>
+          {history.filter((h) => h.kind !== "other").length === 0 ? (
+            <p className="muted small">Операций пока нет.</p>
+          ) : (
+            <ul className="muted small">
+              {history
+                .filter((h) => h.kind !== "other")
+                .map((h) => (
+                  <li key={h.signature}>
+                    {h.time ? new Date(h.time * 1000).toLocaleString() : "-"} ·{" "}
+                    {h.kind === "deposit" ? "Внесено" : h.kind === "withdraw" ? "Выведено" : "Карточка создана"}
+                    {h.amount !== null && " " + (h.kind === "deposit" ? tokenFmt(h.amount) : shareFmt(h.amount))}
+                    {h.failed && " (ошибка)"}{" "}
+                    <a href={EXPLORER("tx", h.signature)} target="_blank" rel="noreferrer">
+                      Explorer
+                    </a>
+                  </li>
+                ))}
+            </ul>
+          )}
+        </section>
+      )}
       <footer className="muted small">
         Swap, позицию Raydium и sync_vault выполняет админ скриптами и тестами (недели 12–13). Сайт только
         показывает, в каком режиме vault.

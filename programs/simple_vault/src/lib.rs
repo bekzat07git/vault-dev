@@ -524,10 +524,12 @@ pub struct VaultState {
     pub position_nft_mint: Pubkey,   // 32 — NFT открытой позиции (неделя 13), default = нет
     pub in_market: bool,             // 1  — деньги в TOKEN_B/позиции: deposit и withdraw на паузе
     pub paused: bool,
+    pub total_fees_a: u64,           // 8 - жиналған комиссия TOKEN_A
+    pub total_fees_b: u64,           // 8 - жиналған комиссия TOKEN_B
 }
 
 impl VaultState {
-    pub const LEN: usize = 8 + 32 + 32 + 32 + 32 + 8 + 8 + 1 + 32 + 32 + 32 + 1 + 1;
+    pub const LEN: usize = 8 + 32 + 32 + 32 + 32 + 8 + 8 + 1 + 32 + 32 + 32 + 1 + 1 + 8 + 8;
 }
 
 /// Карточка пользователя в vault.

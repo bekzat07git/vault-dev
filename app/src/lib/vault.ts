@@ -193,7 +193,7 @@ export function syncVault(wallet: BrowserWallet): Promise<string> {
       admin: wallet.publicKey,
       vaultState: vaultPda,
       vaultTokenAccount: vaultTokensPda,
-      vaultTokenAccountB: pda(Buffer.from(«vault_tokens_b»), TOKEN_MINT.toBuffer()),
+      vaultTokenAccountB: pda(Buffer.from("vault_tokens_b"), TOKEN_MINT.toBuffer()),
     })
     .rpc();
 }

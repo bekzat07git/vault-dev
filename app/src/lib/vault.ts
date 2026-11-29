@@ -28,7 +28,7 @@ export const vaultTokensPda = pda(Buffer.from("vault_tokens"), TOKEN_MINT.toBuff
 export const shareMintPda = pda(Buffer.from("share_mint"), TOKEN_MINT.toBuffer());
 export const cardPda = (user: PublicKey) => cardPdaFor(vaultPda, user);
 
-// Для чтения подпись не нужна: «кошелёк», который отказывается подписывать
+// Для чтения подпись не нужна: "кошелёк", который отказывается подписывать
 const readOnlySigner = {
   publicKey: Keypair.generate().publicKey,
   signTransaction: () => Promise.reject(new Error("Подключите кошелёк")),
@@ -148,4 +148,39 @@ export function withdraw(wallet: BrowserWallet, shares: bigint): Promise<string>
       ),
     ])
     .rpc();
+}
+
+export interface HistoryItem {
+  signature: string;
+  time: number | null;
+  kind: "deposit" | "withdraw" | "card" | "other";
+  amount: bigint | null;
+  failed: boolean;
+}
+
+/** 14-апта: карточка бойынша депозит пен вывод тарихы (логтардан оқылады) */
+export async function loadHistory(owner: PublicKey): Promise<HistoryItem[]> {
+  const sigs = await connection.getSignaturesForAddress(cardPda(owner), { limit: 15 });
+  if (sigs.length === 0) return [];
+  const txs = await connection.getParsedTransactions(
+    sigs.map((s) => s.signature),
+    { maxSupportedTransactionVersion: 0, commitment: "confirmed" }
+  );
+  return sigs.map((s, i) => {
+    const text = (txs[i]?.meta?.logMessages ?? []).join("\n");
+    const dep = text.match(/Deposit: (\d+) tokens/);
+    const wd = text.match(/Withdraw: (\d+) shares/);
+    let kind: HistoryItem["kind"] = "other";
+    let amount: bigint | null = null;
+    if (dep) {
+      kind = "deposit";
+      amount = BigInt(dep[1]);
+    } else if (wd) {
+      kind = "withdraw";
+      amount = BigInt(wd[1]);
+    } else if (text.includes("User card created")) {
+      kind = "card";
+    }
+    return { signature: s.signature, time: s.blockTime ?? null, kind, amount, failed: s.err !== null };
+  });
 }

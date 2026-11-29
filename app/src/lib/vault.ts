@@ -184,3 +184,16 @@ export async function loadHistory(owner: PublicKey): Promise<HistoryItem[]> {
     return { signature: s.signature, time: s.blockTime ?? null, kind, amount, failed: s.err !== null };
   });
 }
+
+/** 14-апта: админ vault-ты қалыпты режимге қайтарады (sync_vault) */
+export function syncVault(wallet: BrowserWallet): Promise<string> {
+  return getProgram(wallet)
+    .methods.syncVault()
+    .accountsPartial({
+      admin: wallet.publicKey,
+      vaultState: vaultPda,
+      vaultTokenAccount: vaultTokensPda,
+      vaultTokenAccountB: pda(Buffer.from(«vault_tokens_b»), TOKEN_MINT.toBuffer()),
+    })
+    .rpc();
+}
